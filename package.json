@@ -1,0 +1,18 @@
+{
+  "name": "prescription-management-e2e-v2",
+  "version": "0.1.0",
+  "private": true,
+  "description": "COMP70047 Enterprise Systems | Prescription Management System | Playwright E2E Suite (v2)",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "playwright test",
+    "test:api": "playwright test --project=api",
+    "test:web": "playwright test --project=web-chromium",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "typescript": "7.1.2"
+  }
+}
