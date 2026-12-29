@@ -1,0 +1,66 @@
+name: E2E · Playwright Verification (v2)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: "API Base URL"
+        required: true
+        default: "https://prescription-management-clean-api.onrender.com"
+      web_base_url:
+        description: "Web Base URL"
+        required: true
+        default: "https://prescription-management-web-v2.chamara-iresh.workers.dev"
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+
+  e2e-live:
+    # Runs manually via workflow_dispatch to avoid waking Render free tier or mutating live stock on docs/chore commits.
+    if: github.event_name == 'workflow_dispatch'
+    needs: typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Wake up Render API free tier
+        run: |
+          for i in $(seq 1 12); do
+            if curl -sf "${{ inputs.api_base_url }}/health/ready"; then
+              echo "API is ready"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "API did not become ready in time"
+          exit 1
+      - name: Run Playwright API & Chromium E2E tests
+        env:
+          API_BASE_URL: ${{ inputs.api_base_url }}
+          WEB_BASE_URL: ${{ inputs.web_base_url }}
+        run: npm run test
+      - name: Upload Playwright HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-v2
+          path: playwright-report/
+          retention-days: 14
